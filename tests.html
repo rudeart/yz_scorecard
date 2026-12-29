@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Scorecard rule tests</title>
+<h1 id="result">Running…</h1>
+<pre id="log"></pre>
+<script src="js/rules.js"></script>
+<script>
+  const R = Rules;
+  let pass = 0, fail = 0;
+  const log = (s) => { document.getElementById('log').textContent += s + '\n'; };
+  function eq(name, got, want) {
+    const ok = JSON.stringify(got) === JSON.stringify(want);
+    ok ? pass++ : fail++;
+    log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok ? '' : ` got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`}`);
+  }
+  const people = (n) => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i, color: '#112233' }));
+  const make = (n) => R.newGame(people(n), () => 0.999); // 0.999 keeps the original order
+  const set = (g, player, cat, value, addBonus) => R.applyChange(g, { player, cat, value, addBonus });
+  const withScores = (scores, yahtzeeBonus = 0) => { const p = make(1).players[0]; Object.assign(p.scores, scores); p.yahtzeeBonus = yahtzeeBonus; return p; };
+
+  eq('13 categories', R.CATEGORIES.length, 13);
+  eq('ones', R.validScores('ones'), [0, 1, 2, 3, 4, 5]);
+  eq('sixes', R.validScores('sixes'), [0, 6, 12, 18, 24, 30]);
+  eq('3 of a kind range', [R.validScores('threeKind')[0], R.validScores('threeKind')[1], R.validScores('threeKind').at(-1), R.validScores('threeKind').length], [0, 5, 30, 27]);
+  eq('4 of a kind same as 3', R.validScores('fourKind'), R.validScores('threeKind'));
+  eq('chance has no 0', [R.validScores('chance')[0], R.validScores('chance').at(-1)], [5, 30]);
+  eq('fixed scores', ['fullHouse', 'smallStraight', 'largeStraight', 'yahtzee'].map(R.validScores), [[0, 25], [0, 30], [0, 40], [0, 50]]);
+
+  eq('62 gets no bonus', R.totals(withScores({ ones: 2, twos: 6, threes: 9, fours: 12, fives: 15, sixes: 18 })).total, 62);
+  eq('63 gets +35', R.totals(withScores({ ones: 3, twos: 6, threes: 9, fours: 12, fives: 15, sixes: 18 })).total, 98);
+  eq('perfect game', R.totals(withScores({ ones: 5, twos: 10, threes: 15, fours: 20, fives: 25, sixes: 30, threeKind: 30, fourKind: 30, fullHouse: 25, smallStraight: 30, largeStraight: 40, yahtzee: 50, chance: 30 }, 12)).total, 1575);
+
+  let g = make(3);
+  eq('first player starts', R.currentIndex(g), 0);
+  eq('others cannot fill', set(g, 1, 'ones', 3), null);
+  eq('invalid score refused', set(g, 0, 'fours', 7), null);
+  eq('unknown category refused', set(g, 0, 'nope', 0), null);
+  const g1 = set(g, 0, 'ones', 3);
+  eq('original is not mutated', g.players[0].scores.ones, null);
+  g = g1;
+  eq('advances', R.currentIndex(g), 1);
+  g = set(g, 0, 'ones', 4);
+  eq('correction keeps turn', [R.currentIndex(g), g.players[0].scores.ones], [1, 4]);
+  g = set(g, 1, 'chance', 20);
+  eq('third player', R.currentIndex(g), 2);
+  const cleared = set(g, 0, 'ones', null);
+  eq('clear returns the turn', R.currentIndex(cleared), 0);
+  eq('refill resumes order', R.currentIndex(set(cleared, 0, 'twos', 4)), 2);
+  eq('cannot clear an open box', set(g, 0, 'twos', null), null);
+  g = set(g, 2, 'ones', 0);
+  eq('a zero counts as a turn; round 2', [R.currentIndex(g), R.round(g)], [0, 2]);
+
+  let y = set(make(1), 0, 'yahtzee', 50);
+  eq('no bonus on first yahtzee', R.maxYahtzeeBonus(y.players[0]), 0);
+  y = set(y, 0, 'fullHouse', 25, true);
+  eq('bonus adds 100', R.totals(y.players[0]).total, 175);
+  eq('bonus count limited', [set(y, 0, 'yahtzeeBonus', 2), set(y, 0, 'yahtzeeBonus', -1)], [null, null]);
+  eq('bonus correctable', set(y, 0, 'yahtzeeBonus', 0).players[0].yahtzeeBonus, 0);
+  eq('losing the 50 drops bonuses', set(y, 0, 'yahtzee', 0).players[0].yahtzeeBonus, 0);
+  eq('no bonus without 50', set(set(make(1), 0, 'yahtzee', 0), 0, 'ones', 5, true), null);
+
+  let full = make(2);
+  for (let i = 0; i < 26; i++) {
+    if (R.isComplete(full)) fail++;
+    const c = R.currentIndex(full);
+    if (c !== i % 2) fail++;
+    const cat = R.CATEGORIES[Math.floor(i / 2)].id;
+    full = set(full, c, cat, R.validScores(cat)[1]);
+  }
+  eq('complete after 13 turns each', [R.isComplete(full), R.currentIndex(full), R.round(full)], [true, -1, 13]);
+  eq('correct after completion', R.isComplete(set(full, 0, 'chance', 30)), true);
+  eq('clear after completion reopens', R.currentIndex(set(full, 1, 'chance', null)), 1);
+
+  const tie = make(3);
+  [10, 20, 20].forEach((v, i) => { tie.players[i].scores.chance = v; });
+  eq('ties share a rank', R.ranking(tie).map((r) => r.rank), [1, 1, 3]);
+  const firsts = {};
+  for (let i = 0; i < 3000; i++) { const id = R.shuffle(people(3))[0].id; firsts[id] = (firsts[id] || 0) + 1; }
+  eq('shuffle is roughly even', Object.values(firsts).every((n) => n > 800 && n < 1200), true);
+
+  document.getElementById('result').textContent = fail ? `${fail} FAILED, ${pass} passed` : `All ${pass} passed`;
+</script>
+</html>
