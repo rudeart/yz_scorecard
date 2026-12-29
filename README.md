@@ -49,4 +49,8 @@ Original edition, 2 to 5 players, 3 rounds. At the end of each round, tap + and 
 
 ## Adding a game
 Add a rules file and a screen file under `js/`, register the game as described at the top of `js/ui.js`, then
-list both files in `index.html` and `sw.js` (and raise the cache version there).
+list both files in `index.html` and `sw.js`.
+
+## Releasing
+Raise the number in `js/version.js` with every release. It is shown on the home screen, and phones only
+replace their offline copy reliably when it changes.

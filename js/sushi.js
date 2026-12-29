@@ -20,12 +20,21 @@
     squid: `${RICE}<path ${TOP} fill="#F6ECF6" stroke="#8D6A94" stroke-width="1.500"/><path d="M13 15l8 8M21 12l10 11M30 12l9 10M35 14l-8 9M26 11l-11 12" stroke="#C3A3C9" stroke-width="1.400"/>`,
   };
   const WASABI = '<path d="M27 43c-1-6 3-7 4-10 2-5 5-5 6 0 1 3 7 4 7 10 0 3-17 3-17 0z" fill="#8CC63E" stroke="#4B7A17" stroke-width="1.500"/>';
+  /* Shrimp tempura: a fan tail, and batter built from overlapping lumps [x, y, radius]. */
+  const BATTER = [[29, 20, 4], [25, 20, 4.2], [28, 25, 4], [21, 24, 5.5], [17, 24, 3.6], [24, 30, 4.4], [16, 30, 6.5],
+    [10, 30, 3.8], [20, 36, 4.6], [9, 36, 4.6], [13, 37, 6], [15, 42, 3.6], [8, 41, 3]];
+  const lumps = (color, extra) => `<g fill="${color}">${BATTER.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + extra}"/>`).join('')}</g>`;
+  const TEMPURA = '<g fill="#EE5533" stroke="#A32A14" stroke-width="1.4" stroke-linejoin="round"><path d="M30 18C29 10 32 4 38 2c4 5 2 12-5 17z"/><path d="M31 19c4-7 10-9 15-7 0 6-6 11-14 10z"/></g>' +
+    '<path d="M32 16l4-9M34 19l8-4" stroke="#FFC2AE" stroke-width="1.4" stroke-linecap="round"/>' +
+    lumps('#9A5B12', 1.4) + lumps('#F2B544', 0) +
+    '<path d="M27 21l-2 2M21 22l-3 2M23 28l-3 2M16 28l-3 3M19 34l-2 2M12 35l-3 2M14 40l-2 1" stroke="#FFE7AE" stroke-width="2" stroke-linecap="round"/>' +
+    '<path d="M25 25l-1 2M18 31l-1 2M12 32l1 2M20 38l-1 1" stroke="#C97F1E" stroke-width="1.6" stroke-linecap="round"/>';
   const ART = {
     ...NIGIRI,
     eggWasabi: NIGIRI.egg + WASABI,
     salmonWasabi: NIGIRI.salmon + WASABI,
     squidWasabi: NIGIRI.squid + WASABI,
-    tempura: '<path d="M33 14l11-9-2 9 3 5z" fill="#E2492F"/><path d="M12 37C11 24 21 14 32 15" fill="none" stroke="#A9681A" stroke-width="15" stroke-linecap="round"/><path d="M12 37C11 24 21 14 32 15" fill="none" stroke="#F0B04A" stroke-width="12" stroke-linecap="round"/><g fill="#FCE0A0"><circle cx="12" cy="36" r="2"/><circle cx="16" cy="28" r="1.800"/><circle cx="20" cy="22" r="2"/><circle cx="27" cy="18" r="1.800"/><circle cx="13" cy="30" r="1.200"/></g>',
+    tempura: TEMPURA,
     sashimi: [6, 16, 26].map((x) => `<path d="M${x} 38l6-26c5-4 11-3 12 1l-6 26c-3 2-9 2-12-1z" fill="#F0607A" stroke="#A92B47" stroke-width="1.500"/><path d="M${x + 5} 33l8-13" stroke="#FFD3DB" stroke-width="2" stroke-linecap="round"/>`).join(''),
     dumpling: '<path d="M4 33C6 17 15 11 24 11s18 6 20 22c-8 6-32 6-40 0z" fill="#F8E6BD" stroke="#A87B34" stroke-width="1.500"/><path d="M10 21c4 1 5 4 5 7M17 15c3 2 4 5 4 9M31 15c-3 2-4 5-4 9M38 21c-4 1-5 4-5 7" fill="none" stroke="#A87B34" stroke-width="1.800" stroke-linecap="round"/>',
     pudding: '<ellipse cx="24" cy="39" rx="20" ry="4" fill="#FFF" stroke="#B9B09B" stroke-width="1.500"/><path d="M14 13h20l5 25c-6 3-24 3-30 0z" fill="#F9D569" stroke="#A87B34" stroke-width="1.500"/><path d="M14 11h20l3 12c-3 4-5-1-8 1s-6 3-9 0-6 2-9-1z" fill="#7B3F1B"/>',
@@ -44,8 +53,10 @@
   function makiBadge(points) {
     if (!points) return null;
     const full = points === 6;
-    const badge = h('span', { class: 'maki-badge ' + (full ? 'full' : 'half'), style: { background: tint('maki') }, role: 'img', 'aria-label': `${points} maki points`, title: `${points} maki points` });
-    badge.innerHTML = `<svg viewBox="0 0 48 48"><svg width="${full ? 48 : 24}" height="48">${roll(24, 24, 20)}</svg></svg>`;
+    const badge = h('span', { class: 'maki-badge ' + (full ? 'full' : 'half'), role: 'img', 'aria-label': `${points} maki points`, title: `${points} maki points` });
+    /* The light outline keeps the dark seaweed visible on a dark background. */
+    const disc = (r, fill, line) => `<path d="M24 ${24 - r}a${r} ${r} 0 0 0 0 ${2 * r}${full ? `a${r} ${r} 0 0 0 0 ${-2 * r}` : ''}z" fill="${fill}" ${line || ''}/>`;
+    badge.innerHTML = `<svg viewBox="0 0 ${full ? 48 : 26} 48">${disc(22, '#22332B', 'stroke="#9DB0A6" stroke-width="2.5" stroke-linejoin="round"')}${disc(16, '#FFF')}${disc(8, '#F0703F')}</svg>`;
     return badge;
   }
 

@@ -52,7 +52,8 @@
         h('div', { class: 'home-actions' },
           game && button(`Resume ${moduleFor(game).name}`, openGame, 'resume', { id: 'resume' }),
           button(count ? `Play with ${count} player${count > 1 ? 's' : ''}` : 'Play', chooseGame, 'primary big',
-            { disabled: !count, id: 'play' }))),
+            { disabled: !count, id: 'play' }),
+          h('p', { class: 'version muted' }, `Version ${APP_VERSION}`))),
       h('section', { class: 'home-list' },
         h('ul', {}, list),
         button('+ New player', () => profileForm(null), 'wide')));
@@ -243,7 +244,7 @@
   document.addEventListener('fullscreenchange', render);
   landscape.addEventListener('change', render);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('sw.js').catch(() => { /* app still works online */ });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => { /* app still works online */ });
   }
 
   if (state.game && state.game.finished) state.screen = 'summary';
