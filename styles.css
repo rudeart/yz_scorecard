@@ -214,7 +214,7 @@ input[type=range]::-moz-range-thumb { width: 1.4rem; height: 1.4rem; border-radi
 .round-table th:first-child { width: 40%; text-align: left; }
 .round-table thead th { font-size: .85rem; color: var(--muted); font-weight: 600; }
 .who-cell { display: flex; align-items: center; gap: .4rem; }
-.maki-badge { flex: none; height: 1.5rem; }
+.maki-badge { flex: none; width: 1.5rem; height: 1.5rem; }
 .maki-badge svg { display: block; height: 100%; }
 .round-table td:last-child { font-weight: 700; }
 

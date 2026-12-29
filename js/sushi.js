@@ -54,9 +54,12 @@
     if (!points) return null;
     const full = points === 6;
     const badge = h('span', { class: 'maki-badge ' + (full ? 'full' : 'half'), role: 'img', 'aria-label': `${points} maki points`, title: `${points} maki points` });
-    /* The light outline keeps the dark seaweed visible on a dark background. */
-    const disc = (r, fill, line) => `<path d="M24 ${24 - r}a${r} ${r} 0 0 0 0 ${2 * r}${full ? `a${r} ${r} 0 0 0 0 ${-2 * r}` : ''}z" fill="${fill}" ${line || ''}/>`;
-    badge.innerHTML = `<svg viewBox="0 0 ${full ? 48 : 26} 48">${disc(22, '#22332B', 'stroke="#9DB0A6" stroke-width="2.5" stroke-linejoin="round"')}${disc(16, '#FFF')}${disc(8, '#F0703F')}</svg>`;
+    /* Both are the same round size; half a roll leaves the right side as an empty outline, because a bare
+       half circle looks squashed this small. The light outline keeps the seaweed visible on dark backgrounds. */
+    const disc = (r, fill) => (full ? `<circle cx="24" cy="24" r="${r}" fill="${fill}"/>`
+      : `<path d="M24 ${24 - r}a${r} ${r} 0 0 0 0 ${2 * r}z" fill="${fill}"/>`);
+    badge.innerHTML = `<svg viewBox="0 0 48 48">${disc(22, '#22332B')}${disc(16, '#FFF')}${disc(8, '#F0703F')}` +
+      `<g fill="none" stroke="#9DB0A6" stroke-width="2.5"><circle cx="24" cy="24" r="22"/>${full ? '' : '<path d="M24 2v44"/>'}</g></svg>`;
     return badge;
   }
 
