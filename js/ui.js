@@ -73,14 +73,15 @@
     ]);
   }
 
-  /* Row of player buttons. marked is the index that gets a turn marker, if any. */
-  function playerChips(players, totals, current, marked, go) {
+  /* Row of player buttons. marked is the index that gets a turn marker, if any.
+     extra(index) can return one more element to show after the total. */
+  function playerChips(players, totals, current, marked, go, extra) {
     return h('nav', { class: 'chips', 'aria-label': 'Player cards' }, players.map((p, k) =>
       h('button', {
         type: 'button', class: 'chip' + (k === current ? ' on' : ''), style: colorVars(p.color), 'data-key': 'chip-' + k,
         'aria-current': k === current ? 'true' : null, onclick: () => go(k),
       }, h('span', { class: 'dot', 'aria-hidden': 'true' }, k === marked ? '▶' : ''),
-      h('span', { class: 'name' }, p.name), h('span', {}, String(totals[k])))));
+      h('span', { class: 'name' }, p.name), h('span', {}, String(totals[k])), extra && extra(k))));
   }
 
   function toggleFullscreen() {

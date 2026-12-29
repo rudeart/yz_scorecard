@@ -49,6 +49,9 @@
     return badge;
   }
 
+  const puddingCount = (count) => h('span', { class: 'pudding-count', role: 'img', 'aria-label': plural(count, 'pudding') },
+    icon('pudding'), String(count));
+
   /* ---------- screen ---------- */
 
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -112,7 +115,7 @@
           h('div', { class: 'topline' }, App.homeButton(), roundTabs(game)),
           h('div', { class: 'who' }, h('h1', { class: 'name' }, p.name), h('span', { class: 'grand' }, String(mine.total))),
           h('p', { class: 'status' }, `${used}. ${plural(mine.rounds[round], 'point')} in round ${round + 1}.`)),
-        App.playerChips(game.players, all.map((s) => s.total), player, -1, go),
+        App.playerChips(game.players, all.map((s) => s.total), player, -1, go, (k) => puddingCount(all[k].puddings)),
         tiles,
         h('footer', { class: 'dock' },
           mainButton(game),
@@ -132,7 +135,7 @@
       h('div', { class: 'sushi-main' },
         h('section', { class: 'standings', 'aria-label': 'Scores' },
           h('div', { class: 'srow shead', 'aria-hidden': 'true' },
-            ['Player', 'R1', 'R2', 'R3', 'Pud', 'Total'].map((t) => h('span', {}, t))),
+            ['Player', 'R1', 'R2', 'R3', icon('pudding'), 'Total'].map((t) => h('span', {}, t))),
           game.players.map((q, i) => h('button', {
             type: 'button', class: 'srow' + (i === player ? ' on' : ''), style: colorVars(q.color), 'data-key': 'chip-' + i,
             'aria-current': i === player ? 'true' : null, onclick: () => go(i),
