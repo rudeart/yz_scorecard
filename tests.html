@@ -4,9 +4,10 @@
 <title>Scorecard rule tests</title>
 <h1 id="result">Running…</h1>
 <pre id="log"></pre>
-<script src="js/rules.js"></script>
+<script src="js/yahtzee-rules.js"></script>
+<script src="js/sushi-rules.js"></script>
 <script>
-  const R = Rules;
+  const R = YahtzeeRules;
   let pass = 0, fail = 0;
   const log = (s) => { document.getElementById('log').textContent += s + '\n'; };
   function eq(name, got, want) {
@@ -78,6 +79,50 @@
   const firsts = {};
   for (let i = 0; i < 3000; i++) { const id = R.shuffle(people(3))[0].id; firsts[id] = (firsts[id] || 0) + 1; }
   eq('shuffle is roughly even', Object.values(firsts).every((n) => n > 800 && n < 1200), true);
+
+  /* ---------- Sushi Go! ---------- */
+  const S = SushiRules;
+  const each = (id, counts) => counts.map((n) => S.cardPoints(id, n));
+  eq('tempura pairs', each('tempura', [0, 1, 2, 3, 4]), [0, 0, 5, 5, 10]);
+  eq('sashimi threes', each('sashimi', [2, 3, 5, 6]), [0, 10, 10, 20]);
+  eq('dumplings', each('dumpling', [0, 1, 2, 3, 4, 5, 6]), [0, 1, 3, 6, 10, 15, 15]);
+  eq('nigiri', ['egg', 'salmon', 'squid', 'eggWasabi', 'salmonWasabi', 'squidWasabi'].map((id) => S.cardPoints(id, 2)), [2, 4, 6, 6, 12, 18]);
+  eq('maki first and second', S.makiPoints([5, 3, 1]), [6, 3, 0]);
+  eq('maki tie for first, no second', S.makiPoints([5, 5, 3]), [3, 3, 0]);
+  eq('maki tie for second splits', S.makiPoints([5, 3, 3]), [6, 1, 1]);
+  eq('maki four-way tie drops remainder', S.makiPoints([2, 2, 2, 2]), [1, 1, 1, 1]);
+  eq('maki none', S.makiPoints([0, 0]), [0, 0]);
+  eq('maki zero is not second', S.makiPoints([4, 0, 0]), [6, 0, 0]);
+  eq('pudding most and fewest', S.puddingPoints([4, 2, 0]), [6, 0, -6]);
+  eq('pudding ties split', S.puddingPoints([3, 3, 1, 1]), [3, 3, -3, -3]);
+  eq('pudding all equal', S.puddingPoints([2, 2, 2]), [0, 0, 0]);
+  eq('pudding no penalty for two', S.puddingPoints([2, 1]), [6, 0]);
+  eq('hand sizes', [2, 3, 4, 5].map(S.handSize), [10, 9, 8, 7]);
+
+  const sushi = (n) => S.newGame(people(n), () => 0.999);
+  const add = (game, player, round, id, times = 1) => {
+    for (let i = 0; i < times; i++) game = S.adjust(game, player, round, id, 1);
+    return game;
+  };
+  let s = sushi(5);
+  eq('new game is valid', S.isValid(s), true);
+  eq('cannot go below zero', S.adjust(s, 0, 0, 'egg', -1), null);
+  eq('cannot fill a later round', S.adjust(s, 0, 1, 'egg', 1), null);
+  const packed = add(s, 0, 0, 'squidWasabi', 3);
+  eq('wasabi pair uses two cards', [S.cardsUsed(packed.players[0].rounds[0]), S.adjust(packed, 0, 0, 'eggWasabi', 1)], [6, null]);
+  eq('last single card fits', S.cardsUsed(S.adjust(packed, 0, 0, 'egg', 1).players[0].rounds[0]), 7);
+  eq('adjust does not mutate', S.cardsUsed(s.players[0].rounds[0]), 0);
+
+  s = add(add(add(sushi(3), 0, 0, 'maki3', 2), 1, 0, 'maki2'), 1, 0, 'tempura', 2);
+  s = add(s, 2, 0, 'pudding', 2);
+  eq('round totals include maki', S.scores(s).map((x) => x.total), [6, 8, 0]);
+  eq('puddings wait for the end', S.scores({ ...s, finished: true }).map((x) => x.total), [3, 5, 6]);
+  s = add({ ...s, round: 1 }, 1, 1, 'maki1');
+  eq('maki is scored each round', S.scores(s)[1].rounds, [8, 6, 0]);
+  let level = add(add(sushi(2), 0, 0, 'squid', 2), 1, 0, 'pudding');
+  eq('equal totals separated by puddings', S.ranking({ ...level, finished: true }).map((r) => [r.player.id, r.rank]), [['p1', 1], ['p0', 2]]);
+  eq('full tie shares first', S.ranking(sushi(2)).map((r) => r.rank), [1, 1]);
+  eq('damaged save refused', S.isValid({ ...sushi(2), round: 3 }), false);
 
   document.getElementById('result').textContent = fail ? `${fail} FAILED, ${pass} passed` : `All ${pass} passed`;
 </script>

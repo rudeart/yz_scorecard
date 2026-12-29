@@ -48,7 +48,7 @@
     return out;
   }
 
-  const newGame = (profiles, random) => ({ players: shuffle(profiles, random).map(newPlayer), finished: false });
+  const newGame = (profiles, random) => ({ type: 'yahtzee', players: shuffle(profiles, random).map(newPlayer), finished: false });
   const filledCount = (p) => CATEGORIES.filter((c) => p.scores[c.id] !== null).length;
   const isComplete = (game) => game.players.every((p) => filledCount(p) === ROUNDS);
 
@@ -106,8 +106,11 @@
     return rows;
   }
 
-  root.Rules = {
+  const isValid = (game) => game.players.every((p) => p.scores && Number.isInteger(p.yahtzeeBonus) &&
+    CATEGORIES.every((c) => p.scores[c.id] === null || validScores(c.id).includes(p.scores[c.id])));
+
+  root.YahtzeeRules = {
     CATEGORIES, BONUS_ID, ROUNDS, UPPER_TARGET, category, validScores, newGame, shuffle, filledCount,
-    isComplete, currentIndex, round, totals, maxYahtzeeBonus, applyChange, ranking,
+    isComplete, currentIndex, round, totals, maxYahtzeeBonus, applyChange, ranking, isValid,
   };
 })(window);

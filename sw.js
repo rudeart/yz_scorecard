@@ -1,11 +1,13 @@
 /* Serves the app from cache so it works offline, and refreshes the cache in the background.
    Updates therefore appear on the second load after a deploy. */
-const CACHE = 'yz-scorecard-v1';
-const FILES = ['./', 'index.html', 'styles.css', 'js/rules.js', 'js/store.js', 'js/app.js',
-  'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'yz-scorecard-v2'; // raise this whenever FILES changes
+const FILES = ['./', 'index.html', 'styles.css', 'js/store.js', 'js/ui.js', 'js/yahtzee-rules.js', 'js/yahtzee.js',
+  'js/sushi-rules.js', 'js/sushi.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  /* 'reload' skips the browser's own cache, so old and new files are never mixed. */
+  const requests = FILES.map((f) => new Request(f, { cache: 'reload' }));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(requests)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
@@ -20,5 +22,5 @@ self.addEventListener('fetch', (e) => {
     return res;
   });
   e.waitUntil(fresh.catch(() => {}));
-  e.respondWith(caches.match(request, { ignoreSearch: true }).then((hit) => hit || fresh));
+  e.respondWith(caches.open(CACHE).then((c) => c.match(request, { ignoreSearch: true })).then((hit) => hit || fresh));
 });

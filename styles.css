@@ -159,6 +159,58 @@ input[type=range]::-moz-range-thumb { width: 1.4rem; height: 1.4rem; border-radi
 .pending-bar { display: flex; align-items: center; gap: .5rem; min-width: 0; }
 .what { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
+/* Game chooser */
+.game-list { display: grid; gap: .6rem; margin-top: .9rem; }
+.game-option {
+  width: 100%; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: .9rem; padding: .7rem .9rem; text-align: left;
+  border: 2px solid var(--line); border-radius: .8rem; background: var(--bg);
+}
+.game-option:not(:disabled):active { border-color: var(--ink); }
+.game-icon { grid-row: span 2; width: 3.2rem; height: 3.2rem; display: grid; place-items: center; }
+.game-icon .die { font-size: 2.3rem; }
+.game-icon .card-icon { width: 100%; height: 100%; }
+.game-name { font-size: 1.2rem; font-weight: 700; }
+.game-option:disabled .game-icon, .game-option:disabled .game-name { opacity: .5; }
+
+/* Sushi Go: card tiles, always two columns */
+.card-icon { display: block; border-radius: .5rem; overflow: hidden; }
+.card-icon svg { display: block; width: 100%; height: 100%; }
+.round-tabs { display: flex; align-items: center; gap: .3rem; }
+.round-tabs span { margin-right: .2rem; }
+.round-tabs button { width: 2.4rem; height: 2.4rem; border: 1px solid currentColor; border-radius: .5rem; background: none; font-weight: 600; }
+.round-tabs button:disabled { opacity: .4; }
+.card-head .round-tabs .on { background: var(--pi); color: var(--pc); }
+.bar .round-tabs .on { background: var(--ink); color: var(--bg); }
+.tiles {
+  flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-auto-rows: minmax(4.6rem, 1fr); gap: .4rem; padding: .1rem .5rem;
+}
+.tile {
+  display: grid; grid-template: "name sub" auto "icon steps" 1fr / auto minmax(0, 1fr); align-items: center; gap: .15rem .4rem;
+  min-width: 0; padding: .3rem .4rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--card);
+}
+.tile.has { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.tile .card-icon { grid-area: icon; width: 2.8rem; height: 2.8rem; }
+.tile-name { grid-area: name; grid-column: 1 / -1; font-size: .85rem; font-weight: 600; white-space: nowrap; }
+.tile-sub { grid-area: sub; justify-self: end; font-size: .75rem; color: var(--muted); white-space: nowrap; }
+.tile.has .tile-sub { color: var(--ink); font-weight: 600; }
+.steps { grid-area: steps; display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
+.steps output { flex: 1; text-align: center; font-size: 1.25rem; font-weight: 700; }
+.step {
+  flex: none; width: 2.6rem; height: 2.6rem; padding: 0; border: 1px solid var(--muted); border-radius: 50%;
+  background: var(--bg); font-size: 1.5rem; line-height: 1; font-weight: 600;
+}
+.step:disabled { opacity: .35; }
+.tile.maki-sum { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 0; background: var(--sum); }
+@media (max-width: 359px) { .tile-name { font-size: .72rem; } .tile-sub { font-size: .68rem; } .tile .card-icon { width: 2.2rem; height: 2.2rem; } .step { width: 2.2rem; height: 2.2rem; } }
+
+.warn { color: var(--danger); font-weight: 600; }
+.round-table { width: 100%; margin-top: .6rem; border-collapse: collapse; table-layout: fixed; }
+.round-table th, .round-table td { padding: .35rem .2rem; border-bottom: 1px solid var(--line); text-align: right; }
+.round-table th:first-child { width: 40%; text-align: left; }
+.round-table thead th { font-size: .85rem; color: var(--muted); font-weight: 600; }
+.round-table td:last-child { font-weight: 700; }
+
 /* Summary */
 .summary {
   min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; gap: 1rem;
@@ -241,6 +293,36 @@ input[type=range]::-moz-range-thumb { width: 1.4rem; height: 1.4rem; border-radi
   .half .cell:focus-visible { outline-offset: -3px; }
   .turn-outline { pointer-events: none; border: max(3px, .2rem) solid var(--pc); outline: 1px solid var(--ink); outline-offset: -1px; }
 
+  .choose { width: min(44rem, calc(100vw - 2rem)); }
+  .game-list { grid-template-columns: 1fr 1fr; }
+
+  .sushi-board {
+    height: 100vh; height: 100dvh; overflow: hidden; display: grid; grid-template-rows: 2.9rem minmax(0, 1fr);
+    padding: var(--st) calc(.5rem + var(--sr)) calc(.5rem + var(--sb)) calc(.5rem + var(--sl));
+  }
+  .used { font-size: 1rem; white-space: nowrap; }
+  .bar .round-tabs button { width: 2.2rem; height: 2.2rem; }
+  .sushi-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .6rem; min-height: 0; }
+  .standings { display: flex; flex-direction: column; gap: .3rem; min-width: 0; min-height: 0; }
+  .srow {
+    flex: 0 1 5rem; min-height: 0; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, 1.7em) 2.7em;
+    align-items: center; padding: 0 .5rem 0 .6rem; text-align: right; font-size: clamp(.95rem, 1.45vw, 1.35rem);
+    border: 2px solid var(--line); border-left: .7rem solid var(--pc); border-radius: .5rem; background: var(--card);
+  }
+  .srow > :first-child { text-align: left; }
+  .srow.on { border-color: var(--ink); border-left-color: var(--pc); font-weight: 600; }
+  .srow .now { text-decoration: underline; text-underline-offset: .2em; }
+  .srow .grand { font-size: 1.25em; font-weight: 700; }
+  .shead { flex: 0 0 1.5rem; background: none; border-color: transparent; color: var(--muted); font-size: .85rem; grid-template-columns: minmax(0, 1fr) repeat(4, 2.2em) 3.3em; }
+  .tiles { padding: 0; gap: .3rem; grid-auto-rows: minmax(0, 1fr); }
+  .tile { grid-template: "icon name steps" 1fr "icon sub steps" 1fr / auto minmax(0, 1fr) auto; gap: 0 .5rem; padding: .1rem .4rem; min-height: 0; }
+  .tile .card-icon { width: min(2.5rem, 10vh); height: min(2.5rem, 10vh); }
+  .tile-name { grid-column: auto; align-self: end; overflow: hidden; text-overflow: ellipsis; }
+  .tile-sub { justify-self: start; align-self: start; }
+  .maki-sum .tile-name { flex: none; align-self: start; }
+  .steps output { flex: none; width: 1.8rem; }
+  .step { width: 2.4rem; height: 2.4rem; }
+
   .results {
     align-content: center; gap: .4rem; overflow-y: auto; min-height: 0;
     font-size: max(11px, min(calc((100dvh - 2.5rem) / var(--n) * .24), 1.3rem, 1.5vw));
@@ -254,4 +336,24 @@ input[type=range]::-moz-range-thumb { width: 1.4rem; height: 1.4rem; border-radi
   .summary { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 1rem; }
   .summary h1 { font-size: 1.5rem; }
   .results { font-size: max(11px, min(calc((100dvh - 2.5rem) / var(--n) * .24), 1.85vw)); }
+  .used { display: none; }
+}
+/* Phones held sideways: little height, so drop the least useful line of the maki summary */
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 500px) {
+  .tile-name { font-size: .8rem; }
+  .maki-sum .tile-sub { display: none; }
+}
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 760px) {
+  .tile { grid-template: "icon name steps" 1fr / auto minmax(0, 1fr) auto; gap: 0 .3rem; }
+  .tile .card-icon { width: 1.9rem; height: 1.9rem; }
+  .tile-name { align-self: center; font-size: .75rem; line-height: 1.25; white-space: normal; }
+  .tile-sub { display: none; }
+  .srow { grid-template-columns: minmax(0, 1fr) repeat(4, 1.3em) 2.3em; font-size: .85rem; padding: 0 .3rem; }
+  .shead { grid-template-columns: minmax(0, 1fr) repeat(4, 1.6em) 2.8em; font-size: .7rem; }
+}
+/* TV: use the extra height for bigger cards */
+@media (orientation: landscape) and (min-width: 1100px) and (min-height: 600px) {
+  .tile .card-icon { width: 3.8rem; height: 3.8rem; }
+  .tile-name { font-size: 1.05rem; }
+  .tile-sub { font-size: .95rem; }
 }

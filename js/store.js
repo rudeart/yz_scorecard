@@ -18,8 +18,6 @@
   }
 
   const validIdentity = (p) => p && p.id && typeof p.name === 'string' && HEX.test(p.color);
-  const validPlayer = (p) => validIdentity(p) && p.scores && Number.isInteger(p.yahtzeeBonus) &&
-    Rules.CATEGORIES.every((c) => p.scores[c.id] === null || Rules.validScores(c.id).includes(p.scores[c.id]));
 
   root.Store = {
     loadProfiles() {
@@ -27,9 +25,11 @@
       return Array.isArray(list) ? list.filter(validIdentity) : [];
     },
     saveProfiles: (list) => write(PROFILES, list),
+    /* Checks only what every game shares; each game module validates its own scores. */
     loadGame() {
       const g = read(GAME);
-      return g && Array.isArray(g.players) && g.players.length && g.players.every(validPlayer) ? g : null;
+      if (!g || !Array.isArray(g.players) || !g.players.length || !g.players.every(validIdentity)) return null;
+      return { type: 'yahtzee', ...g }; // games saved before Sushi Go was added have no type
     },
     saveGame: (game) => write(GAME, game),
   };

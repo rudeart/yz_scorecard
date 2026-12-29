@@ -1,7 +1,10 @@
-# Yahtzee Scorecard
+# Scorecard
 
-A scorecard for playing Yahtzee with real dice. It runs in any phone browser, can be installed to the
-home screen, and works offline. Turn the phone sideways (or mirror it to a TV) to see every player at once.
+Keeps score for board and dice games played with the real pieces. It runs in any phone browser, can be
+installed to the home screen, and works offline. Turn the phone sideways (or mirror it to a TV) to see
+everyone's scores at once.
+
+Games: **Yahtzee** and **Sushi Go!**
 
 Plain HTML, CSS and JavaScript: nothing to install or build.
 
@@ -25,9 +28,23 @@ Installing needs an HTTPS address. Any static host works; with GitHub Pages:
 Players and the current game are stored only on the phone that is keeping score. Updates to the site
 show up the second time the app is opened.
 
-## Scoring notes
+## Yahtzee scoring
 - +35 when the upper section reaches 63.
 - +100 for each extra Yahtzee once 50 is scored in the Yahtzee box: tick "Extra Yahtzee this turn" when
   choosing that turn's score.
 - The app doesn't see the dice, so players apply the joker placement rule themselves.
 - "Clear box" undoes a score put in the wrong category and gives that player the turn back.
+
+## Sushi Go! scoring
+Original edition, 2 to 5 players, 3 rounds. At the end of each round, tap + and − to enter each player's cards.
+- Enter a nigiri placed on wasabi as the "on wasabi" card. It counts as two cards from the hand.
+- Leave out chopsticks and unused wasabi; they score nothing.
+- Maki compares everyone's rolls, so points settle once all players are entered. Most gets 6, second gets 3,
+  ties split, and a tie for most means no second place.
+- Puddings are scored at the end: most +6, fewest −6 (no penalty with two players), ties split.
+- Equal totals are decided by most puddings.
+- Earlier rounds can be reopened and corrected with the round buttons.
+
+## Adding a game
+Add a rules file and a screen file under `js/`, register the game as described at the top of `js/ui.js`, then
+list both files in `index.html` and `sw.js` (and raise the cache version there).
