@@ -113,12 +113,18 @@
   eq('last single card fits', S.cardsUsed(S.adjust(packed, 0, 0, 'egg', 1).players[0].rounds[0]), 7);
   eq('adjust does not mutate', S.cardsUsed(s.players[0].rounds[0]), 0);
 
-  s = add(add(add(sushi(3), 0, 0, 'maki3', 2), 1, 0, 'maki2'), 1, 0, 'tempura', 2);
+  s = add(add(add(sushi(3), 0, 0, 'maki', 6), 1, 0, 'maki', 2), 1, 0, 'tempura', 2);
   s = add(s, 2, 0, 'pudding', 2);
   eq('round totals include maki', S.scores(s).map((x) => x.total), [6, 8, 0]);
   eq('puddings wait for the end', S.scores({ ...s, finished: true }).map((x) => x.total), [3, 5, 6]);
-  s = add({ ...s, round: 1 }, 1, 1, 'maki1');
+  s = add({ ...s, round: 1 }, 1, 1, 'maki');
   eq('maki is scored each round', S.scores(s)[1].rounds, [8, 6, 0]);
+  const rollsOnly = add(sushi(5), 0, 0, 'maki', 21);
+  eq('rolls take at least a third as many cards', [S.cardsUsed(rollsOnly.players[0].rounds[0]), S.adjust(rollsOnly, 0, 0, 'maki', 1)], [7, null]);
+  const oldSave = sushi(2);
+  oldSave.players.forEach((p) => p.rounds.forEach((r) => { delete r.maki; Object.assign(r, { maki1: 1, maki2: 2, maki3: 1 }); }));
+  eq('old maki cards become rolls', [S.upgrade(oldSave).players[0].rounds[0].maki, S.isValid(S.upgrade(oldSave))], [8, true]);
+  eq('upgrade leaves new games alone', S.upgrade(rollsOnly), rollsOnly);
   let level = add(add(sushi(2), 0, 0, 'squid', 2), 1, 0, 'pudding');
   eq('equal totals separated by puddings', S.ranking({ ...level, finished: true }).map((r) => [r.player.id, r.rank]), [['p1', 1], ['p0', 2]]);
   eq('full tie shares first', S.ranking(sushi(2)).map((r) => r.rank), [1, 1]);

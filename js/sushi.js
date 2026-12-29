@@ -29,12 +29,10 @@
     sashimi: [6, 16, 26].map((x) => `<path d="M${x} 38l6-26c5-4 11-3 12 1l-6 26c-3 2-9 2-12-1z" fill="#F0607A" stroke="#A92B47" stroke-width="1.500"/><path d="M${x + 5} 33l8-13" stroke="#FFD3DB" stroke-width="2" stroke-linecap="round"/>`).join(''),
     dumpling: '<path d="M4 33C6 17 15 11 24 11s18 6 20 22c-8 6-32 6-40 0z" fill="#F8E6BD" stroke="#A87B34" stroke-width="1.500"/><path d="M10 21c4 1 5 4 5 7M17 15c3 2 4 5 4 9M31 15c-3 2-4 5-4 9M38 21c-4 1-5 4-5 7" fill="none" stroke="#A87B34" stroke-width="1.800" stroke-linecap="round"/>',
     pudding: '<ellipse cx="24" cy="39" rx="20" ry="4" fill="#FFF" stroke="#B9B09B" stroke-width="1.500"/><path d="M14 13h20l5 25c-6 3-24 3-30 0z" fill="#F9D569" stroke="#A87B34" stroke-width="1.500"/><path d="M14 11h20l3 12c-3 4-5-1-8 1s-6 3-9 0-6 2-9-1z" fill="#7B3F1B"/>',
-    maki1: roll(24, 24, 15),
-    maki2: roll(14, 24, 11.5) + roll(34, 24, 11.5),
-    maki3: roll(24, 13.5, 10.5) + roll(12.5, 33, 10.5) + roll(35.5, 33, 10.5),
+    maki: roll(24, 13.5, 10.5) + roll(12.5, 33, 10.5) + roll(35.5, 33, 10.5),
   };
   const TINT = { egg: '#F6E7B4', salmon: '#CFE6EE', squid: '#D9D3EE', tempura: '#D5E8C8', sashimi: '#CDEBE2', dumpling: '#C9DDF2', pudding: '#F8D3DC', maki: '#F3D9B8' };
-  const tint = (id) => TINT[id.replace(/Wasabi|\d/, '')];
+  const tint = (id) => TINT[id.replace('Wasabi', '')];
 
   function icon(id) {
     const holder = h('span', { class: 'card-icon', style: { background: tint(id) }, 'aria-hidden': 'true' });
@@ -54,29 +52,21 @@
     App.saveGame();
   }
 
-  function cardTile(card, cards) {
+  function cardTile(card, cards, makiPoints) {
     const count = cards[card.id];
-    const points = S.cardPoints(card.id, count);
-    const scoresAlone = !card.rolls && card.id !== 'pudding';
+    const points = card.id === 'maki' ? makiPoints : S.cardPoints(card.id, count);
     const step = (delta, symbol, verb, allowed) => h('button', {
       type: 'button', class: 'step', 'data-key': card.id + delta, disabled: !allowed,
       'aria-label': `${verb} ${card.label}`, onclick: () => change(card.id, delta),
     }, symbol);
-    return h('li', { class: 'tile' + (count ? ' has' : ''), 'data-card': card.id },
+    return h('li', { class: 'tile' + (count ? ' has' : '') + (card.id === 'maki' ? ' maki' : ''), 'data-card': card.id },
       icon(card.id),
       h('span', { class: 'tile-name' }, card.label),
-      h('span', { class: 'tile-sub' }, count && scoresAlone ? `= ${points}` : card.hint),
+      h('span', { class: 'tile-sub' }, count && card.id !== 'pudding' ? `= ${points}` : card.hint),
       h('span', { class: 'steps' },
         step(-1, '−', 'Remove', count > 0),
         h('output', { 'aria-label': `${card.label} count` }, String(count)),
         step(1, '+', 'Add', S.canAdd(currentGame(), cards, card.id))));
-  }
-
-  function makiTile(cards, points) {
-    return h('li', { class: 'tile maki-sum' },
-      h('span', { class: 'tile-name' }, 'Maki total'),
-      h('span', {}, `${plural(S.rolls(cards), 'roll')}, ${plural(points, 'pt')}`),
-      h('span', { class: 'tile-sub' }, 'Most 6, second 3'));
   }
 
   function roundTabs(game) {
@@ -103,9 +93,9 @@
     const cards = p.rounds[round];
     const n = game.players.length;
     const go = (to) => { player = to; App.render(); };
-    const used = `${S.cardsUsed(cards)} of ${S.handSize(n)} cards`;
+    const used = `${S.cardsUsed(cards)}${cards.maki > 1 ? '+' : ''} of ${S.handSize(n)} cards`;
     const tiles = h('ul', { class: 'tiles', 'data-scroll': `sushi-${player}-${round}` },
-      S.CARDS.map((c) => cardTile(c, cards)), makiTile(cards, mine.maki[round]));
+      S.CARDS.map((c) => cardTile(c, cards, mine.maki[round])));
 
     if (!wide) {
       return h('main', { class: 'game card-view', style: colorVars(p.color) },
@@ -178,8 +168,9 @@
     blurb: '2 to 5 players, 3 rounds',
     min: S.MIN,
     max: S.MAX,
-    icon: () => icon('maki3'),
+    icon: () => icon('maki'),
     newGame: (profiles) => S.newGame(profiles),
+    upgrade: S.upgrade,
     isValid: S.isValid,
     open() { player = 0; round = currentGame().round; },
     render,

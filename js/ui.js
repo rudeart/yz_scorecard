@@ -4,6 +4,7 @@
      id, name, blurb, min, max,
      icon(),            element shown in the game chooser
      newGame(profiles), returns { type: id, players: [{ id, name, color, ... }], finished: false }
+     upgrade(game),     optional; converts a game saved by an older version
      isValid(game),     checks a saved game before it is resumed
      open(),            resets the view when a game is started or resumed
      render(wide),      returns the scoring screen; wide is true in landscape

@@ -39,6 +39,8 @@ show up the second time the app is opened.
 Original edition, 2 to 5 players, 3 rounds. At the end of each round, tap + and − to enter each player's cards.
 - Enter a nigiri placed on wasabi as the "on wasabi" card. It counts as two cards from the hand.
 - Leave out chopsticks and unused wasabi; they score nothing.
+- Enter maki as the total number of rolls shown on a player's maki cards, not the number of cards. The card
+  count then shows a +, because the same rolls can come from fewer or more cards.
 - Maki compares everyone's rolls, so points settle once all players are entered. Most gets 6, second gets 3,
   ties split, and a tie for most means no second place.
 - Puddings are scored at the end: most +6, fewest −6 (no penalty with two players), ties split.

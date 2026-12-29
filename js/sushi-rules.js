@@ -2,8 +2,8 @@
 (function (root) {
   'use strict';
 
-  /* slots: cards used from the hand (a nigiri on wasabi is two cards). rolls: maki symbols on the card.
-     each: points per card. Listed in display order, two to a row. */
+  /* slots: cards used from the hand (a nigiri on wasabi is two cards). each: points per card.
+     Maki is entered as the total number of rolls, not cards. Listed in display order, two to a row. */
   const CARDS = [
     { id: 'egg', label: 'Egg nigiri', hint: '1 pt', slots: 1, each: 1 },
     { id: 'eggWasabi', label: 'Egg on wasabi', hint: '3 pts', slots: 2, each: 3 },
@@ -15,9 +15,7 @@
     { id: 'sashimi', label: 'Sashimi', hint: '3 for 10', slots: 1 },
     { id: 'dumpling', label: 'Dumpling', hint: '1 3 6 10 15', slots: 1 },
     { id: 'pudding', label: 'Pudding', hint: 'at the end', slots: 1 },
-    { id: 'maki1', label: 'Maki ×1', hint: '1 roll', slots: 1, rolls: 1 },
-    { id: 'maki2', label: 'Maki ×2', hint: '2 rolls', slots: 1, rolls: 2 },
-    { id: 'maki3', label: 'Maki ×3', hint: '3 rolls', slots: 1, rolls: 3 },
+    { id: 'maki', label: 'Maki rolls', hint: 'Most 6, second 3' },
   ];
   const ROUNDS = 3;
   const MIN = 2;
@@ -35,8 +33,8 @@
     })),
   });
 
-  const cardsUsed = (cards) => CARDS.reduce((n, c) => n + cards[c.id] * c.slots, 0);
-  const rolls = (cards) => CARDS.reduce((n, c) => n + cards[c.id] * (c.rolls || 0), 0);
+  /* Maki cards hold 1 to 3 rolls, so a roll total only gives the fewest cards it could have taken. */
+  const cardsUsed = (cards) => CARDS.reduce((n, c) => n + cards[c.id] * (c.slots || 0), Math.ceil(cards.maki / 3));
 
   /* Points from one kind of card that don't depend on other players. */
   function cardPoints(id, count) {
@@ -75,7 +73,7 @@
   /* Per player: points for each round, maki points for each round, puddings, and total.
      Puddings join the total only once the game is finished. */
   function scores(game) {
-    const maki = Array.from({ length: ROUNDS }, (_, r) => makiPoints(game.players.map((p) => rolls(p.rounds[r]))));
+    const maki = Array.from({ length: ROUNDS }, (_, r) => makiPoints(game.players.map((p) => p.rounds[r].maki)));
     const puddings = game.players.map((p) => p.rounds.reduce((n, cards) => n + cards.pudding, 0));
     const puddingPts = puddingPoints(puddings);
     return game.players.map((p, i) => {
@@ -91,7 +89,7 @@
   }
 
   const canAdd = (game, cards, id) =>
-    cardsUsed(cards) + CARDS.find((c) => c.id === id).slots <= handSize(game.players.length);
+    cardsUsed({ ...cards, [id]: cards[id] + 1 }) <= handSize(game.players.length);
 
   /* Adds (+1) or removes (-1) one card. Returns a new game, or null if that isn't possible. */
   function adjust(game, player, round, id, delta) {
@@ -114,6 +112,13 @@
     return rows;
   }
 
+  /* Games saved when maki was three separate cards: convert those counts to a roll total. */
+  function upgrade(game) {
+    const convert = ({ maki1, maki2, maki3, ...cards }) =>
+      ('maki' in cards ? cards : { ...cards, maki: maki1 + 2 * maki2 + 3 * maki3 });
+    return { ...game, players: game.players.map((p) => ({ ...p, rounds: (p.rounds || []).map(convert) })) };
+  }
+
   function isValid(game) {
     const n = game.players.length;
     return n >= MIN && n <= MAX && Number.isInteger(game.round) && game.round >= 0 && game.round < ROUNDS &&
@@ -122,7 +127,7 @@
   }
 
   root.SushiRules = {
-    CARDS, ROUNDS, MIN, MAX, handSize, newGame, cardsUsed, rolls, cardPoints, makiPoints, puddingPoints,
-    scores, canAdd, adjust, ranking, isValid,
+    CARDS, ROUNDS, MIN, MAX, handSize, newGame, cardsUsed, cardPoints, makiPoints, puddingPoints,
+    scores, canAdd, adjust, ranking, upgrade, isValid,
   };
 })(window);

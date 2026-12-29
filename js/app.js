@@ -9,9 +9,11 @@
   const moduleFor = (game) => games.find((g) => g.id === game.type);
 
   function loadGame() {
-    const game = Store.loadGame();
-    const mod = game && moduleFor(game);
-    return mod && mod.isValid(game) ? game : null;
+    const saved = Store.loadGame();
+    const mod = saved && moduleFor(saved);
+    if (!mod) return null;
+    const game = mod.upgrade ? mod.upgrade(saved) : saved;
+    return mod.isValid(game) ? game : null;
   }
 
   const state = App.state = {
