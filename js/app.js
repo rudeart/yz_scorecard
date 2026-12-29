@@ -51,7 +51,7 @@
         h('p', { class: 'muted' }, profiles.length ? 'Who is playing?' : 'Create a player to get started.'),
         h('div', { class: 'home-actions' },
           game && button(`Resume ${moduleFor(game).name}`, openGame, 'resume', { id: 'resume' }),
-          button(count ? `Play with ${count} player${count > 1 ? 's' : ''}` : 'Play', chooseGame, 'primary big',
+          button('Pick Game', chooseGame, 'primary big',
             { disabled: !count, id: 'play' }),
           h('p', { class: 'version muted' }, `Version ${APP_VERSION}`))),
       h('section', { class: 'home-list' },

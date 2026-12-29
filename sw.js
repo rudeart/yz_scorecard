@@ -3,7 +3,7 @@
 importScripts('js/version.js');
 const CACHE = 'yz-scorecard-' + APP_VERSION;
 const FILES = ['./', 'index.html', 'styles.css', 'js/version.js', 'js/store.js', 'js/ui.js', 'js/yahtzee-rules.js', 'js/yahtzee.js',
-  'js/sushi-rules.js', 'js/sushi.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+  'js/sushi-rules.js', 'js/sushi.js', 'js/qwirkle-rules.js', 'js/qwirkle.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   /* 'reload' skips the browser's own cache, so old and new files are never mixed. */

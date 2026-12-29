@@ -6,6 +6,7 @@
 <pre id="log"></pre>
 <script src="js/yahtzee-rules.js"></script>
 <script src="js/sushi-rules.js"></script>
+<script src="js/qwirkle-rules.js"></script>
 <script>
   const R = YahtzeeRules;
   let pass = 0, fail = 0;
@@ -129,6 +130,39 @@
   eq('equal totals separated by puddings', S.ranking({ ...level, finished: true }).map((r) => [r.player.id, r.rank]), [['p1', 1], ['p0', 2]]);
   eq('full tie shares first', S.ranking(sushi(2)).map((r) => r.rank), [1, 1]);
   eq('damaged save refused', S.isValid({ ...sushi(2), round: 3 }), false);
+
+  /* ---------- Qwirkle ---------- */
+  const Q = QwirkleRules;
+  const qw = (n) => Q.newGame(people(n), () => 0.999);
+  const play = (game, lines, out) => { const c = Q.currentIndex(game); return Q.setTurn(game, c, game.players[c].turns.length, { lines, out }); };
+  const pts = (game) => game.players.map((p) => Q.totals(p).total);
+  eq('line points', [1, 2, 3, 4, 5, 6].map(Q.linePoints), [1, 2, 3, 4, 5, 12]);
+  eq('several lines add up', Q.turnPoints({ lines: [3, 6, 2] }), 17);
+  eq('last tile adds 6', Q.turnPoints({ lines: [4], out: true }), 10);
+  let q = qw(3);
+  eq('opening single tile', pts(play(q, [1])), [1, 0, 0]);
+  eq('no 1 with other lines', [play(q, [1, 2]), play(q, [2, 1])], [null, null]);
+  eq('bad lengths refused', [play(q, [7]), play(q, [0]), play(q, Array(8).fill(2))], [null, null, null]);
+  eq('seven lines allowed', pts(play(q, Array(7).fill(6)))[0], 84);
+  eq('1 still possible after a swap', pts(play(play(q, []), [1])), [0, 1, 0]);
+  eq('others cannot add a turn', Q.setTurn(q, 1, 0, { lines: [2] }), null);
+  q = play(play(play(q, [3]), []), [6, 2]);
+  eq('three turns, back to first', [pts(q), Q.currentIndex(q)], [[3, 0, 14], 0]);
+  eq('no 1 after scoring starts', play(q, [1]), null);
+  eq('latest turn', Q.latest(q), { player: 2, index: 0 });
+  eq('correction keeps the turn', (() => { const g2 = Q.setTurn(q, 0, 0, { lines: [5] }); return [pts(g2), Q.currentIndex(g2)]; })(), [[5, 0, 14], 0]);
+  eq('older turn cannot go out', Q.setTurn(q, 0, 0, { lines: [5], out: true }), null);
+  eq('latest turn can go out', Q.isOver(Q.setTurn(q, 2, 0, { lines: [6, 2], out: true })), true);
+  eq('swap cannot go out', play(q, [], true), null);
+  eq('remove latest', [pts(Q.removeLatest(q)), Q.currentIndex(Q.removeLatest(q))], [[3, 0, 0], 2]);
+  eq('nothing to remove', Q.removeLatest(qw(2)), null);
+  const done = play(q, [4], true);
+  eq('going out ends the game', [Q.currentIndex(done), pts(done)], [-1, [13, 0, 14]]);
+  eq('no turns after the end', Q.setTurn(done, 1, 1, { lines: [2] }), null);
+  eq('removing the last turn reopens', Q.currentIndex(Q.removeLatest(done)), 0);
+  eq('qwirkles counted', Q.totals(q.players[2]).qwirkles, 1);
+  eq('tie shares first', Q.ranking(qw(2)).map((r) => r.rank), [1, 1]);
+  eq('saved game valid, wrong player count not', [Q.isValid(done), Q.isValid(qw(5))], [true, false]);
 
   document.getElementById('result').textContent = fail ? `${fail} FAILED, ${pass} passed` : `All ${pass} passed`;
 </script>
