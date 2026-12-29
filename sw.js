@@ -1,6 +1,6 @@
 /* Serves the app from cache so it works offline, and refreshes the cache in the background.
    Updates therefore appear on the second load after a deploy. */
-const CACHE = 'yz-scorecard-v3'; // raise this with every release
+const CACHE = 'yz-scorecard-v4'; // raise this with every release
 const FILES = ['./', 'index.html', 'styles.css', 'js/store.js', 'js/ui.js', 'js/yahtzee-rules.js', 'js/yahtzee.js',
   'js/sushi-rules.js', 'js/sushi.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 

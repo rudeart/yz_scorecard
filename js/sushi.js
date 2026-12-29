@@ -40,6 +40,15 @@
     return holder;
   }
 
+  /* A whole roll for the full 6 maki points, half a roll for a smaller share, nothing for none. */
+  function makiBadge(points) {
+    if (!points) return null;
+    const full = points === 6;
+    const badge = h('span', { class: 'maki-badge ' + (full ? 'full' : 'half'), style: { background: tint('maki') }, role: 'img', 'aria-label': `${points} maki points`, title: `${points} maki points` });
+    badge.innerHTML = `<svg viewBox="0 0 48 48"><svg width="${full ? 48 : 24}" height="48">${roll(24, 24, 20)}</svg></svg>`;
+    return badge;
+  }
+
   /* ---------- screen ---------- */
 
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -147,7 +156,7 @@
       h('table', { class: 'round-table' },
         h('thead', {}, h('tr', {}, ['Player', ...cols].map((t) => h('th', { scope: 'col' }, t)))),
         h('tbody', {}, game.players.map((p, i) => h('tr', {},
-          h('th', { scope: 'row', class: 'name' }, p.name),
+          h('th', { scope: 'row' }, h('div', { class: 'who-cell' }, h('span', { class: 'name' }, p.name), makiBadge(all[i].maki[game.round]))),
           h('td', {}, String(all[i].rounds[game.round])),
           last && h('td', {}, String(all[i].puddingPoints)),
           h('td', {}, String(all[i].total)))))));
