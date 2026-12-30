@@ -28,6 +28,27 @@
   const saveProfiles = () => warnIfUnsaved(Store.saveProfiles(state.profiles));
   App.saveGame = () => warnIfUnsaved(Store.saveGame(state.game));
 
+  /* ---------- wins and losses ---------- */
+
+  /* Kept on the profile as record: { gameId: { wins, losses } }, so it goes when the player is deleted. */
+  function recordFor(profile, gameId) {
+    const saved = (profile.record || {})[gameId] || {};
+    return { wins: saved.wins || 0, losses: saved.losses || 0 };
+  }
+
+  /* First place is a win, shared or not; any other place is a loss. Solo games are not counted. */
+  function recordResult(game) {
+    const { rows } = moduleFor(game).summary(game);
+    if (rows.length < 2) return;
+    rows.forEach(({ player, rank }) => {
+      const profile = state.profiles.find((p) => p.id === player.id);
+      if (!profile) return; // deleted during the game
+      const { wins, losses } = recordFor(profile, game.type);
+      profile.record = { ...profile.record, [game.type]: rank === 1 ? { wins: wins + 1, losses } : { wins, losses: losses + 1 } };
+    });
+    saveProfiles();
+  }
+
   /* ---------- home ---------- */
 
   function renderHome() {
@@ -105,6 +126,11 @@
           h('h2', {}, existing ? 'Edit player' : 'New player'),
           h('label', { for: 'pname' }, 'Name'), name, error, preview),
         h('div', { class: 'form-color' }, sliders.map((s) => s.row)),
+        existing && h('section', { class: 'record' }, h('h3', {}, 'Wins and losses'),
+          h('dl', {}, games.map((g) => {
+            const { wins, losses } = recordFor(existing, g.id);
+            return h('div', { 'data-record': g.id }, h('dt', {}, g.name), h('dd', {}, `${wins} won, ${losses} lost`));
+          }))),
         h('div', { class: 'actions' },
           existing && button('Delete', () => close('delete'), 'danger-text'),
           button('Cancel', () => close()),
@@ -113,7 +139,7 @@
 
     if (!result) return;
     if (result === 'delete') {
-      if (!await confirmDialog(`Delete ${existing.name}?`, 'This removes the player profile. A game in progress is not affected.', 'Delete', 'Cancel', true)) return;
+      if (!await confirmDialog(`Delete ${existing.name}?`, 'This removes the player profile, including wins and losses. A game in progress is not affected.', 'Delete', 'Cancel', true)) return;
       state.profiles = state.profiles.filter((p) => p !== existing);
       state.selected.delete(existing.id);
     } else if (existing) {
@@ -146,10 +172,42 @@
     ]);
     if (!mod) return;
     if (state.game && !await confirmDialog('Start a new game?', `The ${moduleFor(state.game).name} game in progress will be lost.`, 'Start new game', 'Cancel', true)) return;
-    state.game = mod.newGame(state.profiles.filter((p) => state.selected.has(p.id)));
+    let players = state.profiles.filter((p) => state.selected.has(p.id));
+    if (mod.orderHint) players = await arrangePlayers(mod, players);
+    if (!players) return;
+    state.game = mod.newGame(players);
     App.saveGame();
     openGame();
     if (mod.startMessage) toast(mod.startMessage(state.game));
+  }
+
+  /* Lets the user set the playing order. Starts shuffled. Resolves with the ordered profiles, or undefined. */
+  function arrangePlayers(mod, players) {
+    let order = YahtzeeRules.shuffle(players);
+    return openDialog('Player order', 'arrange', (close) => {
+      const list = h('ol');
+      const draw = (focus) => {
+        list.replaceChildren(...order.map((p, i) => {
+          const move = (by, symbol, word) => h('button', {
+            type: 'button', class: 'step', disabled: !order[i + by], 'data-move': p.id + by, 'aria-label': `Move ${p.name} ${word}`,
+            onclick: () => { [order[i], order[i + by]] = [order[i + by], order[i]]; draw(p.id + by); },
+          }, symbol);
+          return h('li', { style: colorVars(p.color) }, h('span', { class: 'rank' }, String(i + 1)), h('span', { class: 'name' }, p.name),
+            move(-1, '↑', 'up'), move(1, '↓', 'down'));
+        }));
+        const again = focus && list.querySelector(`[data-move="${focus}"]`);
+        if (again) again.focus();
+      };
+      draw();
+      return [
+        h('div', { class: 'arrange-info' }, h('h2', {}, `${mod.name} player order`), h('p', { class: 'muted' }, mod.orderHint)),
+        list,
+        h('div', { class: 'actions' },
+          button('Shuffle', () => { order = YahtzeeRules.shuffle(order); draw(); }, 'left', { id: 'shuffle' }),
+          button('Cancel', () => close()),
+          button('Start', () => close(order), 'primary', { id: 'start' })),
+      ];
+    });
   }
 
   function openGame() {
@@ -168,6 +226,7 @@
   App.finishGame = () => {
     state.game = { ...state.game, finished: true };
     App.saveGame();
+    recordResult(state.game);
     state.screen = 'summary';
     render();
     window.scrollTo(0, 0);

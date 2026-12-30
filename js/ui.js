@@ -2,6 +2,7 @@
 
    A game adds itself with App.games.push({
      id, name, blurb, min, max,
+     orderHint,         optional; if set, players are arranged by hand first and this text explains the order
      icon(),            element shown in the game chooser
      newGame(profiles), returns { type: id, players: [{ id, name, color, ... }], finished: false }
      upgrade(game),     optional; converts a game saved by an older version

@@ -11,10 +11,11 @@
   const linePoints = (length) => (length === QWIRKLE ? 12 : length);
   const turnPoints = (turn) => turn.lines.reduce((n, l) => n + linePoints(l), 0) + (turn.out ? LAST_TILE : 0);
 
-  const newGame = (profiles, random) => ({
+  /* Players keep the order given, which is the order they take turns in. */
+  const newGame = (profiles) => ({
     type: 'qwirkle',
     finished: false,
-    players: YahtzeeRules.shuffle(profiles, random).map((p) => ({ id: p.id, name: p.name, color: p.color, turns: [] })),
+    players: profiles.map((p) => ({ id: p.id, name: p.name, color: p.color, turns: [] })),
   });
 
   const isOver = (game) => game.players.some((p) => p.turns.some((t) => t.out));
@@ -46,6 +47,10 @@
     return length >= 2 && length <= QWIRKLE && lines.length < MAX_LINES && !lines.includes(1);
   };
 
+  /* The last-tile bonus can go on a player's new or most recent turn, as long as nobody else has it. */
+  const canGoOut = (game, player, index) => index >= game.players[player].turns.length - 1 &&
+    game.players.every((p, i) => p.turns.every((t, k) => !t.out || (i === player && k === index)));
+
   /* Adds a turn (index one past the player's last) or corrects one. Returns a new game, or null if not allowed. */
   function setTurn(game, player, index, turn) {
     const turns = game.players[player].turns;
@@ -53,7 +58,7 @@
     if (index > turns.length || (adding && player !== currentIndex(game))) return null;
     const opening = isOpening(game, player, index);
     if (!turn.lines.every((l, i) => canAddLine(turn.lines.slice(0, i), l, opening))) return null;
-    if (turn.out && (!turn.lines.length || !(adding || isLatest(game, player, index)))) return null;
+    if (turn.out && (!turn.lines.length || !canGoOut(game, player, index))) return null;
     const next = turns.slice();
     next[index] = { lines: turn.lines.slice(), out: !!turn.out };
     return withTurns(game, player, next);
@@ -92,6 +97,6 @@
 
   root.QwirkleRules = {
     MIN, MAX, QWIRKLE, LAST_TILE, linePoints, turnPoints, newGame, isOver, currentIndex, latest, isLatest, isOpening,
-    canAddLine, setTurn, removeLatest, totals, ranking, isValid,
+    canGoOut, canAddLine, setTurn, removeLatest, totals, ranking, isValid,
   };
 })(window);

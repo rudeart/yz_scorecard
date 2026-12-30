@@ -7,6 +7,7 @@
 <script src="js/yahtzee-rules.js"></script>
 <script src="js/sushi-rules.js"></script>
 <script src="js/qwirkle-rules.js"></script>
+<script src="js/hearts-rules.js"></script>
 <script>
   const R = YahtzeeRules;
   let pass = 0, fail = 0;
@@ -133,7 +134,7 @@
 
   /* ---------- Qwirkle ---------- */
   const Q = QwirkleRules;
-  const qw = (n) => Q.newGame(people(n), () => 0.999);
+  const qw = (n) => Q.newGame(people(n));
   const play = (game, lines, out) => { const c = Q.currentIndex(game); return Q.setTurn(game, c, game.players[c].turns.length, { lines, out }); };
   const pts = (game) => game.players.map((p) => Q.totals(p).total);
   eq('line points', [1, 2, 3, 4, 5, 6].map(Q.linePoints), [1, 2, 3, 4, 5, 12]);
@@ -151,7 +152,10 @@
   eq('no 1 after scoring starts', play(q, [1]), null);
   eq('latest turn', Q.latest(q), { player: 2, index: 0 });
   eq('correction keeps the turn', (() => { const g2 = Q.setTurn(q, 0, 0, { lines: [5] }); return [pts(g2), Q.currentIndex(g2)]; })(), [[5, 0, 14], 0]);
-  eq('older turn cannot go out', Q.setTurn(q, 0, 0, { lines: [5], out: true }), null);
+  eq('last tile added to an entered turn', pts(Q.setTurn(q, 0, 0, { lines: [3], out: true })), [9, 0, 14]);
+  eq('older turn cannot go out', Q.setTurn(play(q, [2]), 0, 0, { lines: [3], out: true }), null);
+  eq('only one player can go out', Q.setTurn(Q.setTurn(q, 0, 0, { lines: [3], out: true }), 2, 0, { lines: [6, 2], out: true }), null);
+  eq('last tile can be taken off again', Q.currentIndex(Q.setTurn(Q.setTurn(q, 0, 0, { lines: [3], out: true }), 0, 0, { lines: [3] })), 0);
   eq('latest turn can go out', Q.isOver(Q.setTurn(q, 2, 0, { lines: [6, 2], out: true })), true);
   eq('swap cannot go out', play(q, [], true), null);
   eq('remove latest', [pts(Q.removeLatest(q)), Q.currentIndex(Q.removeLatest(q))], [[3, 0, 0], 2]);
@@ -163,6 +167,30 @@
   eq('qwirkles counted', Q.totals(q.players[2]).qwirkles, 1);
   eq('tie shares first', Q.ranking(qw(2)).map((r) => r.rank), [1, 1]);
   eq('saved game valid, wrong player count not', [Q.isValid(done), Q.isValid(qw(5))], [true, false]);
+
+  eq('qwirkle keeps the chosen order', Q.newGame(people(4)).players.map((p) => p.id), ['p0', 'p1', 'p2', 'p3']);
+
+  /* ---------- Hearts ---------- */
+  const H = HeartsRules;
+  const hand = (hearts, queen, subtract = false) => ({ hearts, queen, subtract });
+  const deal = (game, ...hands) => hands.reduce((g2, x) => H.setHand(g2, g2.hands.length, x), game);
+  eq('hearts plus queen', H.handPoints(hand([5, 0, 8, 0], 1)), [5, 13, 8, 0]);
+  eq('moon gives others 26', H.handPoints(hand([0, 13, 0, 0], 1)), [26, 0, 26, 26]);
+  eq('moon can subtract', H.handPoints(hand([0, 13, 0, 0], 1, true)), [0, -26, 0, 0]);
+  eq('all hearts without the queen is no moon', H.handPoints(hand([13, 0, 0], 2)), [13, 0, 13]);
+  eq('complete needs 13 hearts and a queen', [hand([13, 0, 0], null), hand([12, 0, 0], 0), hand([6, 7, 0], 2)].map(H.isComplete), [false, false, true]);
+  const hg = H.newGame(people(4));
+  eq('incomplete hand refused', [H.setHand(hg, 0, hand([12, 0, 0, 0], 0)), H.setHand(hg, 0, hand([13, 0, 0, 0], null)), H.setHand(hg, 1, hand([13, 0, 0, 0], 0))], [null, null, null]);
+  const two = deal(hg, hand([5, 0, 8, 0], 1), hand([1, 2, 3, 7], 0));
+  eq('totals add up', H.totals(two), [19, 15, 11, 7]);
+  eq('hand corrected', H.totals(H.setHand(two, 0, hand([13, 0, 0, 0], 3))), [27, 2, 3, 20]);
+  eq('latest removed', H.totals(H.removeLatest(two)), [5, 13, 8, 0]);
+  eq('lowest wins', H.ranking(two).map((r) => r.player.id), ['p3', 'p2', 'p1', 'p0']);
+  eq('tie for lowest', H.ranking(deal(hg, hand([13, 0, 0, 0], 1))).map((r) => r.rank), [1, 1, 3, 3]);
+  eq('limit at 100', [7, 8].map((n) => H.limitReached(deal(hg, ...Array(n).fill(hand([0, 0, 0, 13], 0))))), [false, true]);
+  eq('subtract dropped unless moon', H.setHand(hg, 0, hand([13, 0, 0, 0], 1, true)).hands[0].subtract, false);
+  eq('passing cycle for four only', [[0, 1, 2, 3, 4].map((i) => H.passing(hg, i)), H.passing(H.newGame(people(3)), 0)], [['Pass left', 'Pass right', 'Pass across', 'No passing', 'Pass left'], null]);
+  eq('saved hearts game valid', [H.isValid(two), H.isValid(H.newGame(people(2)))], [true, false]);
 
   document.getElementById('result').textContent = fail ? `${fail} FAILED, ${pass} passed` : `All ${pass} passed`;
 </script>

@@ -134,7 +134,7 @@
     const game = currentGame();
     const d = draft();
     const opening = Q.isOpening(game, d.player, d.index);
-    const canGoOut = !isEdit() || Q.isLatest(game, d.player, d.index);
+    const canGoOut = Q.canGoOut(game, d.player, d.index);
     const sum = d.lines.map(Q.linePoints).concat(d.out ? [Q.LAST_TILE] : []);
     let entry = 'Tap the length of each line you made';
     if (pending) entry = sum.length ? `${sum.length > 1 ? sum.join(' + ') + ' = ' : ''}${Q.turnPoints(d)}` : '0, no points';
@@ -161,8 +161,12 @@
 
   /* What sits where the pad goes when this player can't enter a turn. */
   function idle(cur) {
+    const index = currentGame().players[view].turns.length - 1;
+    const last = currentGame().players[view].turns[index];
+    const canMark = cur >= 0 && last && last.lines.length > 0;
     return h('section', { class: 'pad idle' },
       h('p', { class: 'muted' }, 'Tap a turn to correct it.'),
+      canMark && button(`Used last tile (+${Q.LAST_TILE})`, () => setPending({ player: view, index, lines: last.lines.slice(), out: true }), '', { id: 'mark-out' }),
       cur < 0 ? button('Finish game', askFinish, 'primary', { id: 'finish' })
         : button('Current turn', () => go(cur), 'resume', { id: 'back-current' }));
   }
@@ -228,6 +232,7 @@
     blurb: '2 to 4 players, turn by turn',
     min: Q.MIN,
     max: Q.MAX,
+    orderHint: 'The top player goes first. By the rules, that is whoever has the most matching tiles.',
     icon: gameIcon,
     newGame: (profiles) => Q.newGame(profiles),
     isValid: Q.isValid,
